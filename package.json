@@ -1,7 +1,7 @@
 {
-  "name": "cornix-trading-bot",
+  "name": "alpha-pro-expert-trader",
   "version": "1.0.0",
-  "description": "Cornix - Automated Crypto Trading Dashboard with live Binance data",
+  "description": "Alpha Pro Expert Trader - Automated Crypto Trading Dashboard with live Binance data",
   "main": "server.js",
   "type": "module",
   "scripts": {

@@ -1,4 +1,4 @@
-# Cornix - Automated Crypto Trading Dashboard
+# Alpha Pro Expert Trader - Automated Crypto Trading Dashboard
 
 A real-time cryptocurrency trading dashboard with live data from the Binance API.
 
