@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cornix - Automated Crypto Trading</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .sidebar-item { transition: all 0.2s; }
+        .sidebar-item:hover { background: rgba(59, 130, 246, 0.1); color: #2563eb; }
+        .sidebar-item.active { background: rgba(59, 130, 246, 0.15); color: #2563eb; border-right: 3px solid #2563eb; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .gradient-text { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .chart-container { position: relative; height: 200px; }
+        .hover-lift { transition: transform 0.2s, box-shadow 0.2s; }
+        .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .crypto-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; color: white; }
+        .btc { background: #f7931a; }
+        .eth { background: #627eea; }
+        .ada { background: #0033ad; }
+        .sol { background: #9945ff; }
+        .bnb { background: #f3ba2f; }
+        .xrp { background: #23292f; }
+        .dot { background: #e6007a; }
+        .avax { background: #e84142; }
+        .matic { background: #8247e5; }
+        .link { background: #2a5ada; }
+        .ltc { background: #bfbbbb; }
+        .doge { background: #c3a634; }
+        .trx { background: #eb0029; }
+        .tradingview-widget { height: 400px; border-radius: 8px; overflow: hidden; }
+        .spinner { border: 3px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .order-book-row { display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: 12px; padding: 2px 0; }
+        .ob-ask { color: #ef4444; }
+        .ob-bid { color: #10b981; }
+        .ob-bar-ask { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(239,68,68,0.08); }
+        .ob-bar-bid { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(16,185,129,0.08); }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 overflow-hidden">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-4 fixed top-0 left-0 right-0 z-50">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-crow text-white text-sm"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight">cornix</span>
+            </div>
+            <div class="hidden md:flex items-center gap-2 ml-6" id="nav-btc">
+                <span class="text-xs text-gray-500">BTC/USDT</span>
+                <span class="text-sm font-semibold" id="nav-btc-price">--</span>
+                <span class="text-xs" id="nav-btc-change">--</span>
+            </div>
+            <div class="hidden md:flex items-center gap-2 ml-4" id="nav-eth">
+                <span class="text-xs text-gray-500">ETH/USDT</span>
+                <span class="text-sm font-semibold" id="nav-eth-price">--</span>
+                <span class="text-xs" id="nav-eth-change">--</span>
+            </div>
+            <div class="hidden md:flex items-center gap-2 ml-4" id="nav-sol">
+                <span class="text-xs text-gray-500">SOL/USDT</span>
+                <span class="text-sm font-semibold" id="nav-sol-price">--</span>
+                <span class="text-xs" id="nav-sol-change">--</span>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <button class="px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                <i class="fas fa-crown mr-1"></i> Upgrade
+            </button>
+            <button class="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                <i class="fas fa-plus"></i> Create Bot
+            </button>
+            <div class="flex items-center gap-2 ml-2 border-l pl-3 border-gray-200">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center text-white text-xs font-bold cursor-pointer">
+                    A
+                </div>
+                <span class="text-sm font-medium text-gray-700 hidden sm:block">Adnan</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex pt-14 h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-gray-200 h-full overflow-y-auto pb-20">
+            <div class="p-2">
+                <div class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium" onclick="navigate('dashboard')">
+                    <i class="fas fa-home w-5"></i>
+                    <span>Dashboard</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('trades')">
+                    <i class="fas fa-exchange-alt w-5"></i>
+                    <span>Trades</span>
+                    <span class="ml-auto text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('portfolio')">
+                    <i class="fas fa-chart-pie w-5"></i>
+                    <span>Portfolio</span>
+                </div>
+
+                <div class="mt-4 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Trading</div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('signals')">
+                    <i class="fas fa-satellite-dish w-5"></i>
+                    <span>Signals Bots</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600 ml-2" onclick="navigate('signals-backtesting')">
+                    <i class="fas fa-history w-5 text-xs"></i>
+                    <span class="text-xs">Backtesting</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('dca')">
+                    <i class="fas fa-layer-group w-5"></i>
+                    <span>DCA Bots</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('grid')">
+                    <i class="fas fa-th w-5"></i>
+                    <span>Grid Bots</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('tradingview')">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>TradingView Bots</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('terminal')">
+                    <i class="fas fa-terminal w-5"></i>
+                    <span>Trading Terminal</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('marketplace')">
+                    <i class="fas fa-store w-5"></i>
+                    <span>Marketplace</span>
+                </div>
+
+                <div class="mt-4 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Discovery</div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('signals-feed')">
+                    <i class="fas fa-bolt w-5"></i>
+                    <span>Signals</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('watchlist')">
+                    <i class="fas fa-eye w-5"></i>
+                    <span>Watchlist & Markets</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('groups')">
+                    <i class="fas fa-users w-5"></i>
+                    <span>My Groups</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('affiliation')">
+                    <i class="fas fa-handshake w-5"></i>
+                    <span>Affiliation</span>
+                </div>
+
+                <div class="mt-4 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Settings</div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('billing')">
+                    <i class="fas fa-credit-card w-5"></i>
+                    <span>Billing</span>
+                </div>
+                <div class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm font-medium text-gray-600" onclick="navigate('settings')">
+                    <i class="fas fa-cog w-5"></i>
+                    <span>Settings</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto bg-gray-50 p-6" id="main-content">
+            <div class="flex items-center justify-center h-64"><div class="spinner"></div></div>
+        </main>
+
+        <!-- Right Sidebar Stats -->
+        <aside class="w-72 bg-white border-l border-gray-200 h-full overflow-y-auto p-4 hidden xl:block">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Statistics</h3>
+            <div class="space-y-4">
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-gray-500">Open Trades</span>
+                        <i class="fas fa-circle text-green-500 text-xs pulse-dot"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-800">0</div>
+                    <div class="text-xs text-gray-400 mt-1">No active trades</div>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-gray-500">24h Volume</span>
+                        <i class="fas fa-chart-bar text-blue-500 text-xs"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-800">$0.00</div>
+                    <div class="text-xs text-gray-400 mt-1">Across all accounts</div>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-gray-500">Total Balance</span>
+                        <i class="fas fa-wallet text-purple-500 text-xs"></i>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-800" id="sidebar-balance">$0.00</div>
+                    <div class="text-xs text-gray-400 mt-1" id="sidebar-balance-change">--</div>
+                </div>
+            </div>
+
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-6 mb-4">Accounts</h3>
+            <div class="space-y-2" id="sidebar-accounts"></div>
+
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-6 mb-4">Top Movers</h3>
+            <div class="space-y-2" id="sidebar-movers"></div>
+        </aside>
+    </div>
+
+    <script>
+        // ── API helpers ──
+        const API_BASE = '';
+
+        async function apiFetch(endpoint) {
+            const r = await fetch(`${API_BASE}${endpoint}`);
+            if (!r.ok) throw new Error(`API ${r.status}`);
+            return r.json();
+        }
+
+        function fmt(n, decimals) {
+            const num = parseFloat(n);
+            if (isNaN(num)) return '--';
+            if (decimals !== undefined) return num.toFixed(decimals);
+            if (num >= 1000) return num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (num >= 1) return num.toFixed(2);
+            return num.toPrecision(4);
+        }
+
+        function fmtVolume(v) {
+            const num = parseFloat(v);
+            if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+            return num.toFixed(0);
+        }
+
+        function changeClass(pct) {
+            return parseFloat(pct) >= 0 ? 'text-green-500' : 'text-red-500';
+        }
+
+        function changeSign(pct) {
+            return parseFloat(pct) >= 0 ? '+' : '';
+        }
+
+        function symbolToDisplay(sym) {
+            return sym.replace('USDT', '/USDT').replace('BTC', 'BTC').replace('ETH', 'ETH');
+        }
+
+        function coinClass(sym) {
+            const base = sym.replace('USDT', '').replace('/USDT', '').toLowerCase();
+            return base;
+        }
+
+        // ── State ──
+        const WATCHED_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'DOTUSDT', 'AVAXUSDT', 'DOGEUSDT', 'LINKUSDT'];
+
+        const state = {
+            currentPage: 'dashboard',
+            watchlist: [],
+            topMovers: [],
+            accounts: [
+                { name: 'My Binance 2 - Futures', balance: 0, change: 0, type: 'futures', exchange: 'Binance' },
+                { name: 'My Binance 2 - COIN-M Futures', balance: 0, change: 0, type: 'coin-m', exchange: 'Binance' },
+                { name: 'My Binance 2 - Spot', balance: 0, change: 0, type: 'spot', exchange: 'Binance' }
+            ],
+            trades: [],
+            bots: {
+                signals: [],
+                dca: [],
+                grid: [],
+                tradingview: []
+            },
+            portfolio: {
+                total: 0,
+                allocation: []
+            },
+            terminalSymbol: 'BTCUSDT',
+            terminalPrice: 0,
+            orderBook: { bids: [], asks: [] },
+            chartInstances: {}
+        };
+
+        // ── Data fetchers ──
+        async function fetchNavbarPrices() {
+            try {
+                const data = await apiFetch('/api/spot/tickers?symbols=BTCUSDT,ETHUSDT,SOLUSDT');
+                data.forEach(t => {
+                    const pct = parseFloat(t.priceChangePercent);
+                    const price = parseFloat(t.lastPrice);
+                    if (t.symbol === 'BTCUSDT') {
+                        document.getElementById('nav-btc-price').textContent = '$' + fmt(price);
+                        document.getElementById('nav-btc-price').className = 'text-sm font-semibold ' + changeClass(pct);
+                        document.getElementById('nav-btc-change').textContent = changeSign(pct) + pct.toFixed(2) + '%';
+                        document.getElementById('nav-btc-change').className = 'text-xs ' + changeClass(pct);
+                    } else if (t.symbol === 'ETHUSDT') {
+                        document.getElementById('nav-eth-price').textContent = '$' + fmt(price);
+                        document.getElementById('nav-eth-price').className = 'text-sm font-semibold ' + changeClass(pct);
+                        document.getElementById('nav-eth-change').textContent = changeSign(pct) + pct.toFixed(2) + '%';
+                        document.getElementById('nav-eth-change').className = 'text-xs ' + changeClass(pct);
+                    } else if (t.symbol === 'SOLUSDT') {
+                        document.getElementById('nav-sol-price').textContent = '$' + fmt(price);
+                        document.getElementById('nav-sol-price').className = 'text-sm font-semibold ' + changeClass(pct);
+                        document.getElementById('nav-sol-change').textContent = changeSign(pct) + pct.toFixed(2) + '%';
+                        document.getElementById('nav-sol-change').className = 'text-xs ' + changeClass(pct);
+                    }
+                });
+            } catch (e) { console.error('navbar fetch:', e); }
+        }
+
+        async function fetchWatchlist() {
+            try {
+                const syms = WATCHED_SYMBOLS.join(',');
+                const data = await apiFetch(`/api/spot/tickers?symbols=${syms}`);
+                state.watchlist = data.map(t => ({
+                    symbol: t.symbol.replace('USDT', '/USDT'),
+                    rawSymbol: t.symbol,
+                    price: parseFloat(t.lastPrice),
+                    change: parseFloat(t.priceChangePercent),
+                    high: parseFloat(t.highPrice),
+                    low: parseFloat(t.lowPrice),
+                    volume: fmtVolume(t.quoteVolume),
+                    rawVolume: parseFloat(t.quoteVolume)
+                }));
+            } catch (e) { console.error('watchlist fetch:', e); }
+        }
+
+        async function fetchTopMovers() {
+            try {
+                const data = await apiFetch('/api/spot/top-movers?limit=5');
+                state.topMovers = data;
+                updateSidebarMovers();
+            } catch (e) { console.error('top movers fetch:', e); }
+        }
+
+        async function fetchOrderBook(symbol) {
+            try {
+                const data = await apiFetch(`/api/spot/depth?symbol=${symbol || state.terminalSymbol}&limit=15`);
+                state.orderBook = data;
+            } catch (e) { console.error('order book fetch:', e); }
+        }
+
+        async function fetchTerminalPrice() {
+            try {
+                const data = await apiFetch(`/api/spot/ticker?symbol=${state.terminalSymbol}`);
+                state.terminalPrice = parseFloat(data.lastPrice);
+            } catch (e) { console.error('terminal price fetch:', e); }
+        }
+
+        // ── Navigation ──
+        function navigate(page) {
+            state.currentPage = page;
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+                item.classList.add('text-gray-600');
+            });
+            event.currentTarget.classList.add('active');
+            event.currentTarget.classList.remove('text-gray-600');
+            renderPage(page);
+        }
+
+        // ── Page renderers ──
+        const pages = {
+            dashboard: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
+                            <p class="text-sm text-gray-500 mt-1">Overview of your trading activity</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Trade
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 mb-6 border border-gray-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-semibold text-gray-800">Open Trades</h2>
+                            <span class="text-xs text-gray-400">Real-time</span>
+                        </div>
+                        <div class="flex flex-col items-center justify-center py-12 text-center">
+                            <div class="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-exchange-alt text-3xl text-blue-400"></i>
+                            </div>
+                            <h3 class="text-gray-600 font-medium mb-2">No open trades</h3>
+                            <p class="text-sm text-gray-400 mb-4">Start trading by creating your first trade</p>
+                            <button class="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                Create Trade
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                        ${state.accounts.map((acc, idx) => `
+                            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover-lift cursor-pointer">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-8 h-8 rounded-lg bg-yellow-100 flex items-center justify-center">
+                                            <i class="fas fa-coins text-yellow-600 text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-semibold text-gray-800">${acc.name}</div>
+                                            <div class="text-xs text-gray-400">${acc.exchange}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="chart-container mb-2">
+                                    <canvas id="chart-${idx}"></canvas>
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                                    <span class="text-xs text-gray-400">Balance</span>
+                                    <span class="text-lg font-bold text-gray-800">$${acc.balance.toFixed(2)}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-semibold text-gray-800">Market Overview</h2>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-gray-400" id="market-last-update">Loading...</span>
+                                <button onclick="refreshMarket()" class="text-sm text-blue-600 hover:underline">Refresh</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="text-left text-xs text-gray-400 border-b border-gray-100">
+                                        <th class="pb-3 font-medium">Asset</th>
+                                        <th class="pb-3 font-medium">Price</th>
+                                        <th class="pb-3 font-medium">24h Change</th>
+                                        <th class="pb-3 font-medium">24h High/Low</th>
+                                        <th class="pb-3 font-medium text-right">Volume</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-sm" id="market-table-body">
+                                    ${state.watchlist.length ? state.watchlist.slice(0, 5).map(coin => marketRow(coin)).join('') : '<tr><td colspan="5" class="py-4 text-center text-gray-400"><div class="spinner"></div></td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            trades: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">Trades</h1>
+                            <p class="text-sm text-gray-500 mt-1">Manage your open and closed trades</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                <i class="fas fa-filter mr-2"></i>Filters
+                            </button>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Trade
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="flex border-b border-gray-100">
+                            <button class="px-6 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50">Open</button>
+                            <button class="px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">Closed</button>
+                        </div>
+                        <div class="p-8 text-center">
+                            <div class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-chart-bar text-4xl text-gray-300"></i>
+                            </div>
+                            <h3 class="text-gray-600 font-medium mb-2">No open trades</h3>
+                            <p class="text-sm text-gray-400 mb-4">Your active trades will appear here</p>
+                            <button class="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                Create Trade
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Total P&L</div>
+                            <div class="text-2xl font-bold text-gray-800">$0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Number of Trades</div>
+                            <div class="text-2xl font-bold text-gray-800">0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Win Rate</div>
+                            <div class="text-2xl font-bold text-gray-800">0%</div>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            portfolio: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">Portfolio</h1>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg hover:bg-gray-50">1D</button>
+                            <button class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg hover:bg-gray-50">1W</button>
+                            <button class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg">1M</button>
+                            <button class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg hover:bg-gray-50">1Y</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                            <h3 class="text-sm font-medium text-gray-500 mb-4">Total Balance</h3>
+                            <div class="text-3xl font-bold text-gray-800 mb-2">$${state.portfolio.total.toFixed(2)}</div>
+                            <div class="text-sm text-gray-400 flex items-center gap-1">
+                                Connect an exchange to see balances
+                            </div>
+                            <div class="mt-6 relative h-40">
+                                <canvas id="allocationChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                            <h3 class="text-sm font-medium text-gray-500 mb-4">BTC Price History (30 days)</h3>
+                            <div class="h-64">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Top Assets by Market Cap</h3>
+                        <div class="space-y-3" id="portfolio-assets">
+                            ${state.watchlist.length ? state.watchlist.slice(0, 6).map(coin => `
+                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <div class="crypto-icon ${coinClass(coin.symbol)}">${coin.symbol[0]}</div>
+                                        <div>
+                                            <div class="font-medium text-gray-800">${coin.symbol}</div>
+                                            <div class="text-xs text-gray-400">$${fmt(coin.price)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-4">
+                                        <span class="text-sm font-medium ${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(2)}%</span>
+                                    </div>
+                                </div>
+                            `).join('') : '<div class="text-center text-gray-400 py-4"><div class="spinner"></div></div>'}
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            signals: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">My Signals Bots</h1>
+                            <p class="text-sm text-gray-500 mt-1">Automated trading based on signals</p>
+                        </div>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Create Bot
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Closed Trades</div>
+                            <div class="text-2xl font-bold text-gray-800">0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Accumulated Profit</div>
+                            <div class="text-2xl font-bold text-gray-800">$0</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Active Bots</div>
+                            <div class="text-2xl font-bold text-gray-800">${state.bots.signals.length}</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Total Invested</div>
+                            <div class="text-2xl font-bold text-gray-800">$0</div>
+                        </div>
+                    </div>
+
+                    ${state.bots.signals.length ? `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${state.bots.signals.map((bot, idx) => `
+                                <div class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm hover-lift">
+                                    <div class="flex items-start justify-between mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                                                ${bot.name[0]}
+                                            </div>
+                                            <div>
+                                                <h3 class="font-semibold text-gray-800">${bot.name}</h3>
+                                                <p class="text-xs text-gray-400">${bot.exchange}</p>
+                                            </div>
+                                        </div>
+                                        <span class="px-2 py-1 rounded-full text-xs font-medium ${bot.status === 'active' ? 'bg-green-100 text-green-600' : bot.status === 'paused' ? 'bg-yellow-100 text-yellow-600' : 'bg-gray-100 text-gray-600'}">
+                                            ${bot.status.charAt(0).toUpperCase() + bot.status.slice(1)}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-4 mb-4 text-center">
+                                        <div><div class="text-xs text-gray-400">Profit</div><div class="font-semibold text-gray-800">$${bot.profit}</div></div>
+                                        <div><div class="text-xs text-gray-400">Trades</div><div class="font-semibold text-gray-800">${bot.trades}</div></div>
+                                        <div><div class="text-xs text-gray-400">ROI</div><div class="font-semibold text-gray-800">0%</div></div>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button class="flex-1 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition">Edit</button>
+                                        <button class="flex-1 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition">Stats</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                            <div class="w-32 h-32 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-satellite-dish text-5xl text-blue-400"></i>
+                            </div>
+                            <h3 class="text-gray-600 font-medium mb-2 text-lg">No signals bots yet</h3>
+                            <p class="text-sm text-gray-400 mb-6">Create a signals bot to start automated trading</p>
+                            <button class="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create a Signals Bot</button>
+                        </div>
+                    `}
+                </div>
+            `,
+
+            'signals-backtesting': () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">Signals Bots Backtesting</h1>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>New Backtest
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="p-8 text-center">
+                            <div class="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-graduation-cap text-4xl text-blue-400"></i>
+                            </div>
+                            <h3 class="text-gray-600 font-medium mb-2">No backtesting history</h3>
+                            <p class="text-sm text-gray-400 mb-4">Run backtests to evaluate your strategies</p>
+                            <button class="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create Backtest</button>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            dca: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">My DCA Bots</h1>
+                            <p class="text-sm text-gray-500 mt-1">Dollar-cost averaging strategies</p>
+                        </div>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Create Bot
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                        <div class="w-32 h-32 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-robot text-5xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-gray-600 font-medium mb-2 text-lg">You don't have any DCA bots</h3>
+                        <p class="text-sm text-gray-400 mb-6 max-w-md mx-auto">Create a DCA bot to start automated dollar-cost averaging on your favorite cryptocurrencies</p>
+                        <button class="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create a DCA Bot</button>
+                    </div>
+                </div>
+            `,
+
+            grid: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">My Grid Bots</h1>
+                            <p class="text-sm text-gray-500 mt-1">Grid trading strategies</p>
+                        </div>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Create Bot
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                        <div class="w-32 h-32 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-th text-5xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-gray-600 font-medium mb-2 text-lg">You don't have any Grid bots</h3>
+                        <p class="text-sm text-gray-400 mb-6 max-w-md mx-auto">Grid bots buy low and sell high in a specific price range</p>
+                        <button class="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create a Grid Bot</button>
+                    </div>
+                </div>
+            `,
+
+            tradingview: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">My TradingView Bots</h1>
+                            <p class="text-sm text-gray-500 mt-1">Webhook-based automated trading</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                                <i class="fas fa-link mr-2"></i>Webhook URL
+                            </button>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Bot
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                        <div class="w-32 h-32 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-chart-line text-5xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-gray-600 font-medium mb-2 text-lg">You don't have any TradingView bots</h3>
+                        <p class="text-sm text-gray-400 mb-6 max-w-md mx-auto">Connect TradingView alerts to execute trades automatically</p>
+                        <button class="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create TradingView Bot</button>
+                    </div>
+                </div>
+            `,
+
+            terminal: () => `
+                <div class="fade-in h-full">
+                    <div class="flex items-center justify-between mb-4">
+                        <h1 class="text-2xl font-bold text-gray-800">Trading Terminal</h1>
+                        <div class="flex gap-2">
+                            <select class="px-3 py-1.5 border border-gray-200 rounded-lg text-sm bg-white">
+                                <option>My Binance 2 - Futures</option>
+                            </select>
+                            <select id="terminal-symbol-select" class="px-3 py-1.5 border border-gray-200 rounded-lg text-sm bg-white" onchange="changeTerminalSymbol(this.value)">
+                                ${WATCHED_SYMBOLS.map(s => `<option value="${s}" ${s === state.terminalSymbol ? 'selected' : ''}>${s.replace('USDT', '/USDT')}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 h-[calc(100vh-200px)]">
+                        <div class="lg:col-span-3 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div id="tradingview-widget-container" class="tradingview-widget" style="height:100%"></div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+                                <h3 class="font-semibold text-gray-800 mb-4">Order Form</h3>
+                                <div class="flex gap-2 mb-4">
+                                    <button class="flex-1 py-2 bg-green-500 text-white rounded-lg text-sm font-medium">Buy</button>
+                                    <button class="flex-1 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm font-medium">Sell</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="text-xs text-gray-500 block mb-1">Order Type</label>
+                                        <select class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                                            <option>Limit</option>
+                                            <option>Market</option>
+                                            <option>Stop Limit</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-500 block mb-1">Price</label>
+                                        <input type="number" id="terminal-price-input" value="${state.terminalPrice || ''}" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" placeholder="Loading...">
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-500 block mb-1">Amount</label>
+                                        <input type="number" placeholder="0.00" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                                    </div>
+                                    <div class="pt-2">
+                                        <div class="flex justify-between text-xs text-gray-500 mb-1">
+                                            <span>Available</span>
+                                            <span>0.00 USDT</span>
+                                        </div>
+                                    </div>
+                                    <button class="w-full py-3 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition">
+                                        Buy ${state.terminalSymbol.replace('USDT', '')}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+                                <h3 class="font-semibold text-gray-800 mb-3 text-sm">Order Book</h3>
+                                <div class="order-book-row text-xs text-gray-400 font-medium mb-1">
+                                    <span>Price</span><span class="text-center">Amount</span><span class="text-right">Total</span>
+                                </div>
+                                <div id="order-book-asks" class="mb-2"></div>
+                                <div class="text-center py-1 font-bold text-sm" id="order-book-spread">--</div>
+                                <div id="order-book-bids"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            marketplace: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">Marketplace</h1>
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="Search bots..." class="px-4 py-2 border border-gray-200 rounded-lg text-sm w-64">
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">Filter</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        ${state.topMovers.slice(0, 3).map((coin, i) => {
+                            const gradients = [
+                                'from-blue-500 to-indigo-600',
+                                'from-purple-500 to-pink-600',
+                                'from-orange-500 to-red-500'
+                            ];
+                            return `
+                            <div class="bg-gradient-to-br ${gradients[i]} rounded-xl p-4 text-white">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="font-bold">${coin.symbol} Bot</h3>
+                                    <span class="bg-white/20 px-2 py-1 rounded text-xs">${changeSign(coin.change)}${coin.change.toFixed(1)}% 24h</span>
+                                </div>
+                                <div class="text-3xl font-bold mb-1">$${fmt(coin.price)}</div>
+                                <div class="text-sm opacity-80">Current Price</div>
+                                <div class="mt-4 flex items-center gap-2 text-xs opacity-80">
+                                    <i class="fas fa-chart-line"></i> Vol: $${fmtVolume(coin.volume)}
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr class="text-left text-xs text-gray-500">
+                                    <th class="px-4 py-3 font-medium">Symbol</th>
+                                    <th class="px-4 py-3 font-medium">Price</th>
+                                    <th class="px-4 py-3 font-medium">24h Change</th>
+                                    <th class="px-4 py-3 font-medium">Volume</th>
+                                    <th class="px-4 py-3 font-medium text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                ${state.topMovers.map(coin => `
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                                        <td class="px-4 py-3">
+                                            <div class="flex items-center gap-2">
+                                                <div class="crypto-icon ${coinClass(coin.symbol)}">${coin.symbol[0]}</div>
+                                                <span class="font-medium text-gray-800">${coin.symbol}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 font-medium">$${fmt(coin.price)}</td>
+                                        <td class="px-4 py-3">
+                                            <span class="${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(2)}%</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-gray-500">$${fmtVolume(coin.volume)}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button class="px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">View</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `,
+
+            'signals-feed': () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-800">Live Signals Feed</h1>
+                            <p class="text-sm text-gray-500 mt-1">Real-time market signals from top movers</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="refreshSignalsFeed()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                                <i class="fas fa-sync-alt mr-2"></i>Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Gainers (24h)</div>
+                            <div class="text-2xl font-bold text-green-500" id="feed-gainers-count">${state.topMovers.filter(m => m.change > 0).length}</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Losers (24h)</div>
+                            <div class="text-2xl font-bold text-red-500" id="feed-losers-count">${state.topMovers.filter(m => m.change < 0).length}</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100">
+                            <div class="text-xs text-gray-400 mb-1">Tracked Symbols</div>
+                            <div class="text-2xl font-bold text-gray-800">${WATCHED_SYMBOLS.length}</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-gray-100 flex items-center gap-2">
+                            <i class="fas fa-bolt text-yellow-500"></i>
+                            <span class="font-medium text-gray-800">Top Movers</span>
+                            <span class="text-xs text-gray-400 ml-auto">Live from Binance</span>
+                        </div>
+                        <div class="divide-y divide-gray-100" id="signals-feed-list">
+                            ${state.topMovers.map(coin => `
+                                <div class="flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full ${coin.change >= 0 ? 'bg-green-100' : 'bg-red-100'} flex items-center justify-center">
+                                            <i class="fas fa-arrow-${coin.change >= 0 ? 'up text-green-500' : 'down text-red-500'} text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <div class="font-medium text-gray-800">${coin.symbol}</div>
+                                            <div class="text-xs text-gray-400">$${fmt(coin.price)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-medium ${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(2)}%</div>
+                                        <div class="text-xs text-gray-400">Vol: $${fmtVolume(coin.volume)}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            watchlist: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">Watchlist & Markets</h1>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i>Add Symbol
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        ${state.watchlist.slice(0, 3).map(coin => `
+                            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="crypto-icon ${coinClass(coin.symbol)}">${coin.symbol[0]}</div>
+                                        <span class="font-semibold">${coin.symbol}</span>
+                                    </div>
+                                    <button class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+                                </div>
+                                <div class="text-2xl font-bold text-gray-800">$${fmt(coin.price)}</div>
+                                <div class="text-sm ${changeClass(coin.change)} mt-1">
+                                    ${changeSign(coin.change)}${coin.change.toFixed(2)}%
+                                </div>
+                                <div class="mt-3 h-16">
+                                    <canvas id="mini-chart-${coin.rawSymbol}"></canvas>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr class="text-left text-xs text-gray-500">
+                                    <th class="px-4 py-3 font-medium">Symbol</th>
+                                    <th class="px-4 py-3 font-medium">Price</th>
+                                    <th class="px-4 py-3 font-medium">24h Change</th>
+                                    <th class="px-4 py-3 font-medium">24h High/Low</th>
+                                    <th class="px-4 py-3 font-medium text-right">Volume</th>
+                                    <th class="px-4 py-3 font-medium text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                ${state.watchlist.map(coin => `
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                                        <td class="px-4 py-3">
+                                            <div class="flex items-center gap-2">
+                                                <div class="crypto-icon ${coinClass(coin.symbol)}">${coin.symbol[0]}</div>
+                                                <span class="font-medium text-gray-800">${coin.symbol}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 font-medium">$${fmt(coin.price)}</td>
+                                        <td class="px-4 py-3">
+                                            <span class="${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(2)}%</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-gray-500 text-xs">$${fmt(coin.high)} / $${fmt(coin.low)}</td>
+                                        <td class="px-4 py-3 text-right text-gray-600">${coin.volume}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm font-medium">Trade</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `,
+
+            groups: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">My Groups</h1>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i>Create Group
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                        <div class="w-32 h-32 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-users text-5xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-gray-600 font-medium mb-2 text-lg">No groups yet</h3>
+                        <p class="text-sm text-gray-400 mb-6">Create a group to share signals with other traders</p>
+                        <button class="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Create a Group</button>
+                    </div>
+                </div>
+            `,
+
+            affiliation: () => `
+                <div class="fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-gray-800">Affiliation</h1>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">
+                            <i class="fas fa-link mr-2"></i>Copy Referral Link
+                        </button>
+                    </div>
+                    <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-6 text-white mb-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-blue-100 text-sm mb-1">Your Referral Code</p>
+                                <h2 class="text-3xl font-bold">Tier 1: Silver</h2>
+                                <p class="text-blue-100 text-sm mt-2">Earn up to 30% commission on referrals</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-4xl font-bold">0/100</div>
+                                <div class="text-blue-100 text-sm">Active Referrals</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-xl p-4 border border-gray-100 text-center">
+                            <div class="text-3xl font-bold text-gray-800">0</div>
+                            <div class="text-xs text-gray-400 mt-1">Total Referrals</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100 text-center">
+                            <div class="text-3xl font-bold text-gray-800">0</div>
+                            <div class="text-xs text-gray-400 mt-1">Active This Month</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100 text-center">
+                            <div class="text-3xl font-bold text-gray-800">$0</div>
+                            <div class="text-xs text-gray-400 mt-1">Total Earnings</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-100 text-center">
+                            <div class="text-3xl font-bold text-gray-800">$0</div>
+                            <div class="text-xs text-gray-400 mt-1">Pending</div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+                        <div class="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-users text-4xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-gray-600 font-medium mb-2">No referrals yet</h3>
+                        <p class="text-sm text-gray-400">Share your referral link to start earning</p>
+                    </div>
+                </div>
+            `,
+
+            billing: () => `
+                <div class="fade-in">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">Billing</h1>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-800">Current Plan</h2>
+                                <p class="text-sm text-gray-500">Free Plan</p>
+                            </div>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">Purchase Subscription</button>
+                        </div>
+                        <div class="border-t border-gray-100 pt-6">
+                            <h3 class="text-sm font-medium text-gray-700 mb-4">Plan Usage</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-600">Signal Trades</span>
+                                        <span class="text-gray-800">0 / Unlimited</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-gray-100 rounded-full"><div class="h-full bg-blue-600 rounded-full" style="width:0%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-600">Active Signal Bots</span>
+                                        <span class="text-gray-800">${state.bots.signals.length} / 10</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-gray-100 rounded-full"><div class="h-full bg-blue-600 rounded-full" style="width:${state.bots.signals.length * 10}%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span class="text-gray-600">Active DCA Bots</span>
+                                        <span class="text-gray-800">${state.bots.dca.length} / 5</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-gray-100 rounded-full"><div class="h-full bg-blue-600 rounded-full" style="width:${state.bots.dca.length * 20}%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            settings: () => `
+                <div class="fade-in">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">Account & Security</h1>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h2>
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Full Name</label>
+                                    <input type="text" value="Adnan" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50" readonly>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Username</label>
+                                    <input type="text" value="adnan_trader" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50" readonly>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600 mb-1">Email</label>
+                                <input type="email" placeholder="your@email.com" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600 mb-1">Password</label>
+                                <div class="flex gap-2">
+                                    <input type="password" value="********" class="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm" readonly>
+                                    <button class="px-4 py-2 text-blue-600 text-sm font-medium">Change</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">External Accounts</h2>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <i class="fab fa-telegram text-blue-500 text-xl"></i>
+                                    <div>
+                                        <div class="font-medium text-gray-800">Telegram</div>
+                                        <div class="text-xs text-gray-400">Not connected</div>
+                                    </div>
+                                </div>
+                                <button class="text-sm text-blue-600">Connect</button>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div class="flex items-center gap-3">
+                                    <i class="fab fa-discord text-indigo-500 text-xl"></i>
+                                    <div>
+                                        <div class="font-medium text-gray-800">Discord</div>
+                                        <div class="text-xs text-gray-400">Not connected</div>
+                                    </div>
+                                </div>
+                                <button class="text-sm text-blue-600">Connect</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Security</h2>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-shield-alt text-green-500 text-xl"></i>
+                                <div>
+                                    <div class="font-medium text-gray-800">Two-Factor Authentication</div>
+                                    <div class="text-xs text-red-500">Not enabled</div>
+                                </div>
+                            </div>
+                            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">Enable</button>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        // ── Helpers ──
+        function marketRow(coin) {
+            return `
+                <tr class="border-b border-gray-50 hover:bg-gray-50 transition">
+                    <td class="py-3">
+                        <div class="flex items-center gap-2">
+                            <div class="crypto-icon ${coinClass(coin.symbol)}">${coin.symbol[0]}</div>
+                            <span class="font-medium text-gray-800">${coin.symbol}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 font-medium">$${fmt(coin.price)}</td>
+                    <td class="py-3">
+                        <span class="${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(2)}%</span>
+                    </td>
+                    <td class="py-3 text-gray-500 text-xs">$${fmt(coin.high)} / $${fmt(coin.low)}</td>
+                    <td class="py-3 text-right text-gray-500">${coin.volume}</td>
+                </tr>`;
+        }
+
+        function renderPage(page) {
+            const content = document.getElementById('main-content');
+            content.innerHTML = pages[page] ? pages[page]() : pages.dashboard();
+            setTimeout(() => {
+                initCharts();
+                if (page === 'terminal') initTerminal();
+                if (page === 'dashboard') {
+                    const el = document.getElementById('market-last-update');
+                    if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString();
+                }
+            }, 100);
+        }
+
+        async function refreshMarket() {
+            await fetchWatchlist();
+            if (state.currentPage === 'dashboard' || state.currentPage === 'watchlist') {
+                renderPage(state.currentPage);
+            }
+        }
+
+        async function refreshSignalsFeed() {
+            await fetchTopMovers();
+            if (state.currentPage === 'signals-feed') renderPage('signals-feed');
+        }
+
+        // ── Terminal ──
+        async function initTerminal() {
+            await Promise.all([fetchTerminalPrice(), fetchOrderBook()]);
+            const priceInput = document.getElementById('terminal-price-input');
+            if (priceInput && state.terminalPrice) priceInput.value = state.terminalPrice.toFixed(2);
+            renderOrderBook();
+            loadTradingViewWidget();
+        }
+
+        function changeTerminalSymbol(sym) {
+            state.terminalSymbol = sym;
+            renderPage('terminal');
+        }
+
+        function renderOrderBook() {
+            const askContainer = document.getElementById('order-book-asks');
+            const bidContainer = document.getElementById('order-book-bids');
+            const spreadEl = document.getElementById('order-book-spread');
+            if (!askContainer || !state.orderBook.asks) return;
+
+            const asks = state.orderBook.asks.slice(0, 8).reverse();
+            const bids = state.orderBook.bids.slice(0, 8);
+            const maxAskQty = Math.max(...asks.map(a => parseFloat(a[1])));
+            const maxBidQty = Math.max(...bids.map(b => parseFloat(b[1])));
+
+            askContainer.innerHTML = asks.map(([price, qty]) => {
+                const pct = (parseFloat(qty) / maxAskQty * 100).toFixed(0);
+                const total = (parseFloat(price) * parseFloat(qty)).toFixed(2);
+                return `<div class="order-book-row ob-ask relative"><span class="ob-bar-ask" style="width:${pct}%"></span><span class="relative z-10">${fmt(price)}</span><span class="text-center relative z-10">${parseFloat(qty).toFixed(5)}</span><span class="text-right relative z-10">${fmtVolume(total)}</span></div>`;
+            }).join('');
+
+            bidContainer.innerHTML = bids.map(([price, qty]) => {
+                const pct = (parseFloat(qty) / maxBidQty * 100).toFixed(0);
+                const total = (parseFloat(price) * parseFloat(qty)).toFixed(2);
+                return `<div class="order-book-row ob-bid relative"><span class="ob-bar-bid" style="width:${pct}%"></span><span class="relative z-10">${fmt(price)}</span><span class="text-center relative z-10">${parseFloat(qty).toFixed(5)}</span><span class="text-right relative z-10">${fmtVolume(total)}</span></div>`;
+            }).join('');
+
+            if (asks.length && bids.length) {
+                const bestAsk = parseFloat(state.orderBook.asks[0][0]);
+                const bestBid = parseFloat(state.orderBook.bids[0][0]);
+                spreadEl.textContent = '$' + fmt(bestAsk) + ' | Spread: ' + ((bestAsk - bestBid) / bestAsk * 100).toFixed(4) + '%';
+            }
+        }
+
+        function loadTradingViewWidget() {
+            const container = document.getElementById('tradingview-widget-container');
+            if (!container) return;
+            const sym = state.terminalSymbol;
+            container.innerHTML = '';
+            const script = document.createElement('script');
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+            script.async = true;
+            script.innerHTML = JSON.stringify({
+                autosize: true,
+                symbol: 'BINANCE:' + sym,
+                interval: '15',
+                timezone: 'Etc/UTC',
+                theme: 'dark',
+                style: '1',
+                locale: 'en',
+                allow_symbol_change: true,
+                support_host: 'https://www.tradingview.com'
+            });
+            container.appendChild(script);
+        }
+
+        // ── Charts ──
+        function destroyCharts() {
+            Object.values(state.chartInstances).forEach(c => { try { c.destroy(); } catch(e){} });
+            state.chartInstances = {};
+        }
+
+        function initCharts() {
+            destroyCharts();
+            state.accounts.forEach((acc, idx) => {
+                const ctx = document.getElementById(`chart-${idx}`);
+                if (!ctx) return;
+                state.chartInstances[`chart-${idx}`] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['', '', '', '', '', '', ''],
+                        datasets: [{
+                            data: [0, 0, 0, 0, 0, 0, acc.balance],
+                            borderColor: '#94a3b8',
+                            backgroundColor: 'rgba(148,163,184,0.1)',
+                            fill: true, tension: 0.4, pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { display: false }, y: { display: false } }
+                    }
+                });
+            });
+
+            const allocCtx = document.getElementById('allocationChart');
+            if (allocCtx) {
+                state.chartInstances['alloc'] = new Chart(allocCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['No assets'],
+                        datasets: [{ data: [100], backgroundColor: ['#e5e7eb'], borderWidth: 0 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } }
+                });
+            }
+
+            const perfCtx = document.getElementById('performanceChart');
+            if (perfCtx) {
+                loadBTCChart(perfCtx);
+            }
+
+            // Mini charts for watchlist with real kline data
+            state.watchlist.slice(0, 3).forEach(coin => {
+                const ctx = document.getElementById(`mini-chart-${coin.rawSymbol}`);
+                if (!ctx) return;
+                loadMiniKlineChart(ctx, coin.rawSymbol, coin.change >= 0);
+            });
+        }
+
+        async function loadBTCChart(ctx) {
+            try {
+                const klines = await apiFetch('/api/spot/klines?symbol=BTCUSDT&interval=1d&limit=30');
+                const labels = klines.map(k => new Date(k[0]).toLocaleDateString('en', { month: 'short', day: 'numeric' }));
+                const prices = klines.map(k => parseFloat(k[4]));
+                state.chartInstances['perf'] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'BTC/USDT',
+                            data: prices,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59,130,246,0.1)',
+                            fill: true, tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: false, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            } catch (e) { console.error('BTC chart:', e); }
+        }
+
+        async function loadMiniKlineChart(ctx, symbol, isPositive) {
+            try {
+                const klines = await apiFetch(`/api/spot/klines?symbol=${symbol}&interval=1h&limit=24`);
+                const prices = klines.map(k => parseFloat(k[4]));
+                state.chartInstances[`mini-${symbol}`] = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array(prices.length).fill(''),
+                        datasets: [{
+                            data: prices,
+                            borderColor: isPositive ? '#10b981' : '#ef4444',
+                            backgroundColor: 'transparent',
+                            fill: false, tension: 0.4, pointRadius: 0, borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { display: false }, y: { display: false } }
+                    }
+                });
+            } catch (e) { console.error('mini chart:', e); }
+        }
+
+        // ── Sidebar updates ──
+        function updateSidebarAccounts() {
+            const container = document.getElementById('sidebar-accounts');
+            if (!container) return;
+            container.innerHTML = state.accounts.map(acc => `
+                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded bg-yellow-100 flex items-center justify-center">
+                            <i class="fas fa-coins text-yellow-600 text-xs"></i>
+                        </div>
+                        <span class="text-sm text-gray-600 truncate w-32">${acc.name}</span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-800">$${acc.balance.toFixed(2)}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateSidebarMovers() {
+            const container = document.getElementById('sidebar-movers');
+            if (!container) return;
+            container.innerHTML = state.topMovers.slice(0, 5).map(coin => `
+                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
+                    <span class="text-xs font-medium text-gray-600">${coin.symbol}</span>
+                    <span class="text-xs font-medium ${changeClass(coin.change)}">${changeSign(coin.change)}${coin.change.toFixed(1)}%</span>
+                </div>
+            `).join('');
+        }
+
+        // ── Init ──
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Fetch real data first
+            await Promise.all([
+                fetchNavbarPrices(),
+                fetchWatchlist(),
+                fetchTopMovers()
+            ]);
+
+            renderPage('dashboard');
+            updateSidebarAccounts();
+
+            // Refresh every 10 seconds
+            setInterval(async () => {
+                await fetchNavbarPrices();
+                await fetchWatchlist();
+                if (state.currentPage === 'terminal') {
+                    await Promise.all([fetchTerminalPrice(), fetchOrderBook()]);
+                    renderOrderBook();
+                    const priceInput = document.getElementById('terminal-price-input');
+                    if (priceInput && state.terminalPrice) priceInput.value = state.terminalPrice.toFixed(2);
+                }
+            }, 10000);
+
+            // Refresh top movers every 30 seconds
+            setInterval(() => fetchTopMovers(), 30000);
+        });
+    </script>
+</body>
+</html>
